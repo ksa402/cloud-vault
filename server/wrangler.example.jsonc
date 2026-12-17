@@ -15,8 +15,9 @@
   "triggers": { "crons": ["17 * * * *"] },
   "vars": {
     "ANDROID_PACKAGE": "com.cloudvault.app",
-    // SHA-256 fingerprint(s) of the certificate signing your Android APK (comma-separated, uppercase "AA:BB:...")
-    "ANDROID_CERT_SHA256": "REPLACE_WITH_YOUR_ANDROID_CERT_SHA256"
+    // SHA-256 fingerprint(s) of the certificate signing the Android APK (comma-separated, uppercase "AA:BB:...").
+    // Pre-filled with the official GitHub Release APK certificate fingerprint (replace if you build & sign your own APK).
+    "ANDROID_CERT_SHA256": "02:A2:87:0E:BB:0F:44:1B:BE:15:B9:5B:10:45:1F:99:60:40:6D:25:2A:FD:14:E3:2B:90:AA:8B:2B:E4:09:73"
   },
   "observability": { "enabled": false }
 }
