@@ -57,7 +57,7 @@ No credit card is required. Cloudflare's free Workers + D1 limits easily cover p
    npx wrangler d1 create cloud-vault
    ```
    Paste the returned `database_id` into `server/wrangler.jsonc`.
-4. Set `ANDROID_CERT_SHA256` in `server/wrangler.jsonc` to the SHA-256 certificate fingerprint of the APK you build/install (required for Android Passkey PRF recovery via `/.well-known/assetlinks.json`).
+4. `ANDROID_CERT_SHA256` in `server/wrangler.example.jsonc` is **already pre-filled** for the official APK from [GitHub Releases](https://github.com/ksa402/cloud-vault/releases) — leave it as-is. *(Only change it if you build and sign your own APK from source.)*
 5. Apply the SQL schema migration remotely:
    ```bash
    npx wrangler d1 migrations apply cloud-vault --remote
@@ -87,25 +87,30 @@ Once your first vault is created, the server automatically locks itself (`409 al
 
 ---
 
-## Building & Running the Clients
+## Installing or Building the Clients
 
-### Android App (Android 12+ / API 31+)
+### Quick Install (Recommended)
+Download the pre-built production release directly from [GitHub Releases](https://github.com/ksa402/cloud-vault/releases/latest):
+- **Android:** Install `cloud-vault-android-v*.apk` on Android 12+ (fingerprint enabled) → enter your Worker URL + one-time `SETUP_TOKEN` → create your vault.
+- **Chrome / Edge Extension:** Unzip `cloud-vault-extension-v*.zip` → open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the unzipped folder → enter your Worker URL → click **Connect phone** and scan the QR code.
+
+### Building Android from Source (Android 12+ / API 31+)
 Requires JDK 21 and Android SDK (API 35).
 ```bash
 cd android
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
-*(For production distribution, sign a release build with your own private keystore and add its public SHA-256 fingerprint to `ANDROID_CERT_SHA256` in `server/wrangler.jsonc`.)*
+*(If you build and sign your own APK, replace `ANDROID_CERT_SHA256` in `server/wrangler.jsonc` with your signing certificate's SHA-256 fingerprint.)*
 
-On first launch, the app includes a built-in step-by-step Cloudflare & Setup Code guide right on the welcome screen.
+On first launch, both the Android app and the browser extension include a built-in step-by-step Cloudflare & Setup Code guide.
 
-### Chrome / Edge Extension (MV3)
+### Loading the Extension from Source (Development)
 1. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
 3. Click the Cloud Vault icon in the toolbar (it shows a red `!` badge until paired), enter your Worker URL, click **Connect phone**, and scan the QR code from your Android app.
 
-> **Before Chrome Web Store submission:** Remove the local-testing `http://127.0.0.1/*` and `http://localhost/*` entries from `extension/manifest.json`.
+> **Note:** The pre-packaged ZIP in GitHub Releases already has `http://127.0.0.1/*` and `http://localhost/*` removed for production use. The source `extension/manifest.json` keeps them only for running `browser.e2e.mjs` locally.
 
 ---
 
