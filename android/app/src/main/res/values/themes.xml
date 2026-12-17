@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="petrol">#0E4A54</color>
+    <style name="Theme.CloudVault" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/petrol</item>
+        <item name="android:windowSplashScreenBackground">@color/petrol</item>
+    </style>
+</resources>

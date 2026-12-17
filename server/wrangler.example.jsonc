@@ -1,0 +1,22 @@
+{
+  // Copy this file to server/wrangler.jsonc and fill in your own D1 database_id and Android signing cert SHA-256.
+  "name": "cloud-vault",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cloud-vault",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Hourly clean-up of expired requests, pairings, nonces, and rate-limit windows
+  "triggers": { "crons": ["17 * * * *"] },
+  "vars": {
+    "ANDROID_PACKAGE": "com.cloudvault.app",
+    // SHA-256 fingerprint(s) of the certificate signing your Android APK (comma-separated, uppercase "AA:BB:...")
+    "ANDROID_CERT_SHA256": "REPLACE_WITH_YOUR_ANDROID_CERT_SHA256"
+  },
+  "observability": { "enabled": false }
+}

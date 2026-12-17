@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>خزنتي</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <main>
+    <svg class="mark" viewBox="0 0 108 108" aria-hidden="true"><g fill="none" stroke="#E0AC45" stroke-width="5"><circle cx="54" cy="54" r="22"/><path stroke-linecap="round" d="M76 54h8M32 54h-8M54 76v8M54 32v-8M69.6 69.6l5.6 5.6M38.4 38.4l-5.6-5.6M69.6 38.4l5.6-5.6M38.4 69.6l-5.6 5.6"/></g><path fill="#fff" d="M54 44a6 6 0 0 1 2.5 11.4l2.3 9.1h-9.6l2.3-9.1A6 6 0 0 1 54 44z"/></svg>
+    <div class="badge-pill" id="statusPill" hidden></div>
+    <h1 id="title"></h1>
+    <p id="text"></p>
+    <input id="server" type="url" dir="ltr" placeholder="https://your-vault.workers.dev" autocomplete="off" spellcheck="false" hidden />
+    <button class="btn" id="main" hidden></button>
+    <button class="btn" id="siteAction" hidden></button>
+    <button class="btn quiet" id="import" hidden></button>
+    <section class="box" id="mutedBox" hidden>
+      <h2 id="mutedTitle"></h2>
+      <div id="mutedList"></div>
+    </section>
+    <button class="btn quiet small-btn" id="guideToggle" hidden></button>
+    <section class="guide" id="guideBox" hidden></section>
+    <p class="error" id="error" role="alert"></p>
+  </main>
+  <footer>
+    <button class="link" id="lang"></button>
+    <button class="link" id="guideLink"></button>
+    <button class="link" id="signOut" hidden></button>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

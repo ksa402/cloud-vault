@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "uid": "uid_test_cloudvault_001",
+  "extId": "ext_chrome_desktop_01",
+  "entryId": "0123456789abcdef0123456789abcdef",
+  "pairingId": "fedcba9876543210fedcba9876543210",
+  "requestId": "aabbccddeeff00112233445566778899",
+  "vkHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "subkeys": {
+    "vaultKeyHex": "d2ca99989bd765fbcedb4981a11f529d7266cf0d2c7b9d09a160a901cabd21f0",
+    "manifestKeyHex": "85f44265c16d9389811114887a0458b16218ec7f7c2d5b2c99c81d10b3b73004"
+  },
+  "recovery": {
+    "rawHex": "11223344556677889900aabbccddeeff12345678",
+    "formatted": "24H3-6H2N-CSVR-H680-NAXW-SQFE-ZW93-8NKR-3Z",
+    "wrapKeyHex": "cf9c8677aec110f8fd50b924e64f58ea76a69c78cae0f2496235a71beecfd6b2",
+    "authHex": "585d58b4c4b1e7885108f2891a039a0185995eeacde33cec5ce875793b202e90",
+    "authHashHex": "8640af3d423deff136aafbd39e67f3f4cbbea1a54f2d5a46318fcf9112d4c416",
+    "keyVersion": 1,
+    "wrappedNonceHex": "a1a2a3a4a5a6a7a8a9aaabac",
+    "wrappedCiphertextB64u": "8TAf1X9bKSr-bV5y7Ac9gZD70e4-KWUmVmEMkCRiN8Az751UhKklyyENfGnxNxsk"
+  },
+  "vaultEntry": {
+    "revision": 3,
+    "plaintextObj": {
+      "title": "GitHub",
+      "origins": [
+        "https://github.com"
+      ],
+      "username": "sohib@example.com",
+      "password": "Correct-Horse-Battery-Staple-99!",
+      "notes": "Personal account",
+      "tags": [
+        "dev"
+      ]
+    },
+    "nonceHex": "0102030405060708090a0b0c",
+    "ciphertextB64u": "k-RK0GXVzeXKxxjqh4VlM68Zeiu9lcTWvQj8fz4i78V5oqja9-L0vZfprJic8US7UEkJP8y6SLzgYovVRMq6Zu0lk4Kl2cw_CGbN3tC1IbDx4bE__x67RFYZE7gNxQRNUh3RU5H_jDSs2biVL6CrHjg4BuY-VQA85H2qEwwOpyanZ4eH7kDJCZWoT-ovxlpixiylsgxoHtT1RQysSAU7aJcVhHrena9pIes3K6m-I4LiRExtVe-FJR6aKM44swAQmnM7MmH3SDTEhyurGUB3ERJ-giexhmyTkrsO9BCvzgVKdw5j5BRPEfdqSQ_e3C3LB36SbvzMI4roEkoLDwzqDaFbwlFLI7YQ3J0k9A-ZpQRte_4LEtohNmmMETO_SFu3Pie36M469Cm1fGL1ljLa5YRatR4zRfYzaOR9hZ-f5i_YFnQZ9XVFrtfOaCAM_tE40wHXTjUpcBafmX40TXmYJ9aHVfN5byb5ymlEEXm7ToaxQGxz5S_Ysmgg-Eu_BF2jV4SSHVX_04daP20Bx8EgrP9L_gROC_QN1lDPCNvaa74KULtAdRsqoOvjsGWxmn1MtpUIFJRxIbanOKfheiLY-ENIfRnI8fW3qrYUyTL62Lpu2m2Ayuiywk2iVn9-ZqYaB0s0gybMUwzjS6BihvHmxovwLxiuo4N5FwMXqoY-scRE3czXDB3z1_sxahLwVyza",
+    "expectedPaddedLen": 512
+  },
+  "ecdsa": {
+    "extSignPubSpkiB64u": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8bdQ-wf3nS2ymCt6DL_PNwLslFW5RDyCLNqhTs9red7jk7IZWvljxrYzAjg27nA_gJjrGusmaOcenyiozgoBJg",
+    "phoneSignPubSpkiB64u": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaMF5Lc2d9d-Gs-LH45NhSa_Dc2Kkvfyh8MjsiGPiKCkVnmfWj7uewLaBIwtVlqiIIlt22KtEZ2P6WIQkIoVMnw",
+    "sampleMsg": "cv1|test-signature|hello-cloud-vault",
+    "sampleSigRawB64u": "dxhQqETwvwV7jFfUfNH1XTUg43hKG_Gf8E5pdX_OUz70AngKa2AFze79IItMwBnQ8JfsvfBTAw1HfXYcOg6JMw",
+    "sampleSigDerB64u": "MEUCIHcYUKhE8L8Fe4xX1HzR9V01ION4Shvxn_BOaXV_zlM-AiEA9AJ4CmtgBc3u_SCLTMAZ0PCX7L3wUwMNR312HDoOiTM"
+  },
+  "pairing": {
+    "pairingSecretHex": "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100",
+    "extPubFp": "UxQQ2LWDP4xLUOm1yB6VIrNPSJL1i_g91D5V84SOlHU",
+    "phoneSignFp": "XxLBO1WS8IW7Ar34AljIwOSmEcM9YwAgOC6NPqxqGFE",
+    "phoneEcdhFp": "B3-Z2imbIGeUISjj_Pi5-xofYl6E4UXEYNVwgXe0HHs",
+    "transcript": "cv1|pair|uid_test_cloudvault_001|fedcba9876543210fedcba9876543210|UxQQ2LWDP4xLUOm1yB6VIrNPSJL1i_g91D5V84SOlHU|XxLBO1WS8IW7Ar34AljIwOSmEcM9YwAgOC6NPqxqGFE|B3-Z2imbIGeUISjj_Pi5-xofYl6E4UXEYNVwgXe0HHs",
+    "macB64u": "uh7VZJWzmRTobebdyfkins4nTgHtk1B5rrk373095R0"
+  },
+  "fillProtocol": {
+    "origin": "https://github.com",
+    "createdAt": 1765990000000,
+    "expiresAt": 1765990060000,
+    "extEphPubSpkiB64u": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqj54lSoaZceqxo71qvT2GWS-POyimW5pjVTOq1S3XfGGuenre-DI0GEJ52PqQ2v_8-GVGzVuEJI197E4Qaz0tQ",
+    "extEphPrivPkcs8B64u": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgrijh9DtNe0oNrDg7end2s_Gk3vcNQEm_Bsto5sHlk7ahRANCAASqPniVKhplx6rGjvWq9PYZZL487KKZbmmNVM6rVLdd8Ya56et74MjQYQnnY-pDa__z4ZUbNW4QkjX3sThBrPS1",
+    "phoneEcdhPubSpkiB64u": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7fidIaALHsgqIqs1GEXxAyTS2IXIBDCuS0p5I4TuZhpu8o1ANCTSH1Mru8qZ6EM-f59JmNCOkzym7A_qS65-LQ",
+    "phoneEcdhPrivPkcs8B64u": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgDAu0SJH7xbliNCpeN4vX_TBi95Ay90xBe34GQN8mMt6hRANCAATt-J0hoAseyCoiqzUYRfEDJNLYhcgEMK5LSnkjhO5mGm7yjUA0JNIfUyu7ypnoQz5_n0mY0I6TPKbsD-pLrn4t",
+    "sharedSecretHex": "06219af01e282f70f204b153745a749b6a5704bbd0da076e6156c0934af9ae17",
+    "originNonceHex": "102030405060708090a0b0c0",
+    "encOriginB64u": "CJxyl8LeQsOeo9xtIKnXK8sN_ITZ0pvTsW57qjzOaG_-c-PElkhE5o4WY2WAlEs",
+    "reqTranscript": "cv1|reqsig|uid_test_cloudvault_001|ext_chrome_desktop_01|aabbccddeeff00112233445566778899|1765990000000|1765990060000|BLaWXy5006nBLD0vuxZF2CtL4eTqVDJRdm-7iuvGwEg|unt0ywPIGJzNQy2avWyMXkQoZBt4-hEgA26SCYjm5Ko",
+    "reqHash": "xlJasBal6PavvNiNigbWKQOkYB700GgoJlCRn6lX8xk",
+    "reqSigRawB64u": "QZMbENbWPaUdqslsb4d_nLwzYkTqtmZ5_DetDywvHkC3poyRO-b3xdSLCdG6H2Uq_hq9vS1HWU3YfPcAE0wyTQ",
+    "respPayload": {
+      "username": "sohib@example.com",
+      "password": "Correct-Horse-Battery-Staple-99!",
+      "origin": "https://github.com"
+    },
+    "respNonceHex": "c0b0a0908070605040302010",
+    "respCiphertextB64u": "m708msZA-ICV2FDm4WGJg_x77nWpXpjVjSmdaqxnwGaPLf9stkiuvWOqnta2817KxqIiZVgcNmcld8gDiTguQVSYtjGmg1nLH-cAnv75EWKUl2sO8VcS0ZasY7hLaDjilTbWXOgovqck6HHB7nYYPjdEiSeCkpcnjgFdJNgqjvYMjBskB6FdYqp-FK1SKV0pqStCtVvojhz8RVEjTiUJZkhCxjDTy6mIeGP0fXHbhevxWAByznpBtIGB3XgWpZvj3dp-_3Kf09S3gY1gy2CEqaeVr8hD-4_YA7fFd82-5-e0CXDFzkmGhANmBIOR3lMIcYTOVXeRXEkmP7yidAeCMx8vOZlJ1jVdlDfAYGTP-HWhA4tifxGnzJwzSoSCWI6udRnD6N5bHHPNIWhXPYMWfliXTAvusuGXapA1eVaX9035DcY0vst70LssgxcfwnMaLL5Iu91aCxUFtQ3Yulr6qe5HeZopIQKCu8YPRxlKGV-0dC_PpbOpTyEchz-eJvZIm5x5WL_nKT_BOSAxNuvwWm4_ucaoBn6nYLlAkJVzpzKHE19ckHkTw4D7-eh-6s2DkqtydQELjJpiFueqsry4kL0G3k_E70jdrI-MHvhU6HovqNdFBxqvzIerRr5Fb2BREm03Asymn4_eH9hvGXQrjEE2eOlhd80_CPbS3C4p_nwRLvNQPFLxGDyFYi-WzglC",
+    "respTranscript": "cv1|respsig|uid_test_cloudvault_001|ext_chrome_desktop_01|aabbccddeeff00112233445566778899|xlJasBal6PavvNiNigbWKQOkYB700GgoJlCRn6lX8xk|bg9RffmcNsaAfA3sWPsZY2I69LuvsAevMUorF_XiikU|hYiKjqwLvIfeiGIz3NF0rpE3yB9_ekSnOTau4fhrpHk",
+    "respSigRawB64u": "LMRmHigQtFI1SGUHmO8w0yOMdJVGb0VReWbsVpw8QGOPYl5Z6N3R8Ol1Qe6AOCb6o--51cdW9q0NVMgdvyZpFQ"
+  }
+}

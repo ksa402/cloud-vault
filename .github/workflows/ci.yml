@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  node-security-tests:
+    name: Crypto, Server & Extension Engine Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Crypto Spec & Adversarial Vectors
+        run: node crypto-spec/tests/crypto.test.mjs
+      - name: Cloudflare Worker & D1 Security Suite
+        run: node server/test/server.test.mjs
+      - name: Extension Protocol Engine Suite
+        run: node extension/tests/engine.test.mjs
+      - name: Cross-Platform JS <-> Kotlin Interop
+        run: node crypto-spec/interop/check-kotlin.mjs
+
+  android-unit-tests:
+    name: Android Kotlin Crypto & Protocol Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+      - name: Run Android JVM unit tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-daemon

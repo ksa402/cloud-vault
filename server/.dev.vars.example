@@ -1,0 +1,3 @@
+# Personal server: set a long random code. Only someone with it can create the (single) vault.
+# Leave it out on a public server that anyone may use.
+SETUP_TOKEN=

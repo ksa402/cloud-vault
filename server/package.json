@@ -1,0 +1,10 @@
+{
+  "name": "cloud-vault-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/server.test.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler d1 migrations apply DB --remote && npx wrangler deploy"
+  }
+}
