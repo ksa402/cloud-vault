@@ -4,7 +4,7 @@
  * Dependency-injected so every security rule can be tested in Node against the real server code.
  */
 import { randomBytes, toB64u, sha256B64u, fromB64u } from './crypto-core.js';
-import { normalizeOrigin, originsMatchStrict } from './origin-guard.js';
+import { normalizeOrigin, looksSameSite, originsMatchStrict } from './origin-guard.js';
 import {
   deviceIdOf,
   encryptEnvelope,
@@ -20,7 +20,11 @@ import {
 } from './protocol-v2.js';
 import { ApiClient, ApiError, normalizeServerUrl } from './api.js';
 
-export const SAVE_PROMPT_TTL_MS = 180_000;
+export const SAVE_PROMPT_TTL_MS = 300_000; // long enough for a two-step check on the phone
+/** A login may end on another site (single sign-on). Only right after it is the question shown there. */
+export const LOGIN_REDIRECT_MS = 30_000;
+/** "Username first" pages: how long the username waits, in memory, for the password step. */
+export const USERNAME_TTL_MS = 600_000;
 export const MAX_IMPORT_BODY = 1_800_000; // the server takes up to 1.9 MB per request
 
 export class CloudVaultEngine {
@@ -90,7 +94,7 @@ export class CloudVaultEngine {
     await this.keystore.destroyIdentityKey();
     await this.keystore.clearAllEphemeralKeys();
     await this.store.setState({ paired: null });
-    await this.store.setSession({ activePairing: null, pendingFills: {}, preparedSave: null, sent: {} });
+    await this.store.setSession({ activePairing: null, pendingFills: {}, preparedSave: null, typedUser: null, sent: {} });
   }
 
   /** Verifies with the server that this browser is still active; forgets pairing only on 401 revocation. */
@@ -269,10 +273,25 @@ export class CloudVaultEngine {
    * Login forms navigate away, so the question is asked on the next page of the same tab; nothing
    * leaves this computer before confirmSave().
    */
+  /** Username typed on the first step of a login; used only if the password step does not show it. */
+  async rememberUsername({ senderOrigin, tabId, frameId = 0, username }) {
+    const origin = normalizeOrigin(senderOrigin);
+    if (frameId !== 0 || !origin || !username) throw new Error('Invalid username');
+    await this._requirePaired();
+    await this.store.setSession({
+      typedUser: { tabId, origin, username: String(username).slice(0, 200), expiresAt: this.now() + USERNAME_TTL_MS },
+    });
+    return { ok: true };
+  }
+
   async prepareSave({ senderOrigin, tabId, frameId = 0, username, password, title }) {
     if (frameId !== 0 || senderOrigin === 'null') throw new Error('Invalid frame');
     const origin = normalizeOrigin(senderOrigin);
     if (!origin || !password) throw new Error('Invalid save request');
+    if (!username) {
+      const { typedUser: u } = await this.store.getSession();
+      if (u && u.tabId === tabId && this.now() <= u.expiresAt && originsMatchStrict(u.origin, origin)) username = u.username;
+    }
     const { phones } = await this._phones();
     const id = newId();
     const eph = await this.keystore.createEphemeralKey(id);
@@ -290,7 +309,7 @@ export class CloudVaultEngine {
         },
       });
       await this.store.setSession({
-        preparedSave: { tabId, origin, host: new URL(origin).host, envelope, expiresAt: this.now() + SAVE_PROMPT_TTL_MS },
+        preparedSave: { tabId, origin, host: new URL(origin).host, envelope, preparedAt: this.now(), expiresAt: this.now() + SAVE_PROMPT_TTL_MS },
       });
       return { ok: true, host: new URL(origin).host };
     } finally {
@@ -301,8 +320,11 @@ export class CloudVaultEngine {
   async pendingSave(tabId, senderOrigin = null) {
     const { preparedSave: p } = await this.store.getSession();
     if (!p || p.tabId !== tabId || this.now() > p.expiresAt) return { ok: true, host: null };
-    // Never show Site A's save prompt on Site B if the user navigated to another website in the same tab
-    if (senderOrigin && p.origin && !originsMatchStrict(senderOrigin, p.origin)) return { ok: true, host: null };
+    // Site A's question is not shown on Site B, except right after the login: many logins end on another
+    // site. The window names site A, and the save always goes to site A.
+    if (senderOrigin && !looksSameSite(senderOrigin, p.origin) && this.now() - p.preparedAt > LOGIN_REDIRECT_MS) {
+      return { ok: true, host: null };
+    }
     return { ok: true, host: p.host };
   }
 
@@ -315,7 +337,7 @@ export class CloudVaultEngine {
   async confirmSave(tabId) {
     const { preparedSave: p } = await this.store.getSession();
     if (!p || p.tabId !== tabId || this.now() > p.expiresAt) throw new Error('Nothing to save');
-    await this.store.setSession({ preparedSave: null });
+    await this.store.setSession({ preparedSave: null, typedUser: null });
     return this._send(p.envelope);
   }
 

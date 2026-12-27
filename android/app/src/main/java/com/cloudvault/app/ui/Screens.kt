@@ -603,6 +603,10 @@ internal fun SettingsScreen(
     onCode: () -> Unit,
     onReplaceKey: () -> Unit,
     onLock: () -> Unit,
+    version: String,
+    autoUpdate: Boolean,
+    onAutoUpdate: (Boolean) -> Unit,
+    onCheckUpdate: () -> Unit,
 ) {
 
     @Composable
@@ -642,6 +646,32 @@ internal fun SettingsScreen(
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Line(t("تغيير مفتاح الخزنة", "Replace the vault key"), t("بعد ضياع جوال: يوقف الجوال القديم، وتربط الكمبيوترات من جديد", "After losing a phone: stops the old one; computers pair again"), enabled = !busy && googleRecovery != null, onClick = onReplaceKey)
         Line(t("قفل الخزنة", "Lock the vault"), onClick = onLock)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Line(t("البحث عن تحديث", "Check for an update"), t("إصدارك $version", "Your version is $version"), enabled = !busy, onClick = onCheckUpdate)
+        Line(t("تنبيهي بالإصدارات الجديدة", "Tell me about new versions"), trailing = { Switch(autoUpdate, onAutoUpdate) }) { onAutoUpdate(!autoUpdate) }
+    }
+}
+
+/** Above every screen while a newer version is waiting. */
+@Composable
+internal fun UpdateBanner(t: Words, version: String, step: Updater.Step, progress: Float, onUpdate: () -> Unit) = Surface(
+    color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when (step) {
+                    Updater.Step.IDLE -> t("إصدار جديد $version", "New version $version")
+                    Updater.Step.DOWNLOADING -> t("جارٍ التنزيل ${(progress * 100).toInt()}٪", "Downloading ${(progress * 100).toInt()}%")
+                    Updater.Step.INSTALLING -> t("وافق على التحديث من نافذة الجوال", "Approve the update in the phone's window")
+                },
+                Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(12.dp))
+            Button(onClick = onUpdate, enabled = step != Updater.Step.DOWNLOADING) { Text(t("تحديث", "Update")) }
+        }
+        if (step == Updater.Step.DOWNLOADING) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
 }
 

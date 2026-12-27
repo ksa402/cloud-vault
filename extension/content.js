@@ -636,18 +636,111 @@
     show(node('div', 'text', t('savePrompt', { h: host })), row);
   }
 
-  document.addEventListener('submit', async (e) => {
-    const form = e.target;
-    if (!e.isTrusted || !(form instanceof HTMLFormElement)) return;
-    const pw = visiblePw(document).find((p) => p.form === form && p.value && filledByUs.get(p) !== p.value);
-    if (!pw) return;
-    const r = await send({
+  // Many sites (Google among them) never fire "submit": they send the password from a button or Enter with
+  // their own code and swap the page in place. So a submit, a button press or Enter all PREPARE the save,
+  // and the question appears once the password field is gone (accepted) or on the page that follows.
+  const wasPw = new WeakSet(); // "show password" turns the field into a text field
+  document.addEventListener('input', (e) => {
+    const el = e.composedPath()[0];
+    if (isPw(el)) wasPw.add(el);
+  }, true);
+
+  const OTP_RE = /otp|one.?time|totp|2fa|mfa|verif|captcha/i;
+  const isCode = (el) => /one-time-code/.test(getAttr(el, 'autocomplete') || '')
+    || OTP_RE.test(`${getAttr(el, 'name')} ${getAttr(el, 'id')}`) || el.maxLength === 1;
+  const passwordFields = () => qsa(document, 'input').filter((p) => (isPw(p) || wasPw.has(p)) && isVisible(p) && !isCode(p));
+
+  /** The password being used: on a "change password" form that is the new one, not the current one. */
+  function typedPassword(form) {
+    const all = passwordFields().filter((p) => p.value && (form === undefined || p.form === form));
+    return all.find((p) => /new-password/.test(getAttr(p, 'autocomplete') || ''))
+      || all.find((p, i) => all.some((q, k) => k > i && q.value === p.value))
+      || all[0] || null;
+  }
+
+  function usernameFor(pw) {
+    const shown = userFieldFor(pw)?.value;
+    if (shown) return shown;
+    // Password step of a two-step login: sites keep the username in a hidden field for password managers
+    const kept = qsa(document, 'input').find((i) => i !== pw && !wasPw.has(i) && isTexty(i) && i.value && sameForm(i, pw)
+      && (/username|email/.test(getAttr(i, 'autocomplete') || '') || typeOf(i) === 'email' || getAttr(i, 'name') === 'identifier'));
+    return kept?.value || ''; // empty: the background uses the username typed on the previous step
+  }
+
+  /** Still on the page, even if greyed out while the site checks it. */
+  const stillShown = (el) => el.isConnected
+    && (el.disabled || el.readOnly ? el.checkVisibility?.({ checkVisibilityCSS: true }) !== false : isVisible(el));
+
+  let attempt = null; // { pw, value, timer }
+  function endAttempt() {
+    clearInterval(attempt?.timer);
+    attempt = null;
+  }
+
+  function loginAttempt(pw, submitted) {
+    if (!ready || !pw || filledByUs.get(pw) === pw.value) return;
+    // A button press is normally followed by the submit it causes: one attempt, not two
+    if (attempt?.pw === pw && attempt.value === pw.value) {
+      attempt.submitted ||= submitted;
+      return;
+    }
+    endAttempt();
+    const a = { pw, value: pw.value, submitted, timer: null };
+    attempt = a;
+    const prepared = send({
       type: 'save:prepare',
-      username: userFieldFor(pw)?.value || '',
+      username: usernameFor(pw),
       password: pw.value,
       title: document.title || location.hostname,
     });
-    if (r.ok) askToSave(r.host);
+    const started = Date.now();
+    let gone = 0;
+    a.timer = setInterval(async () => {
+      const age = Date.now() - started;
+      gone = stillShown(pw) || passwordFields().length ? 0 : gone + 1;
+      // A form that was really submitted but keeps its field on screen: ask anyway after a while
+      if (gone < 2 && !(a.submitted && age > 4000)) {
+        if (age > 30_000) endAttempt();
+        return;
+      }
+      endAttempt();
+      const r = await prepared;
+      if (r.ok && !attempt) askToSave(r.host);
+    }, 300);
+  }
+
+  function noteUsername(form) {
+    const user = qsa(document, 'input').find((i) => i.value && !wasPw.has(i) && (form === undefined || i.form === form)
+      && looksLikeUser(i) && isVisible(i));
+    if (ready && user) send({ type: 'save:username', username: user.value });
+  }
+
+  function onLoginGesture(form, submitted) {
+    const pw = typedPassword(form);
+    if (pw) loginAttempt(pw, submitted);
+    else if (!passwordFields().length) noteUsername(form);
+  }
+
+  document.addEventListener('submit', (e) => {
+    if (e.isTrusted && e.target instanceof HTMLFormElement) onLoginGesture(e.target, true);
+  }, true);
+
+  const NOT_LOGIN_RE = /show|hide|reveal|toggle|forgot|cancel|back|close|إظهار|اظهار|إخفاء|اخفاء|نسيت|إلغاء|الغاء|رجوع|إغلاق/i;
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
+    const b = e.composedPath().find((n) => n instanceof HTMLElement
+      && Element.prototype.matches.call(n, 'button,input[type=submit],input[type=button],input[type=image],[role=button]'));
+    if (!b) return;
+    const label = [b.innerText || getAttr(b, 'value'), getAttr(b, 'aria-label'), getAttr(b, 'title')].join(' ');
+    if (NOT_LOGIN_RE.test(label)) return;
+    const form = b.form || Element.prototype.closest.call(b, 'form');
+    onLoginGesture(form || undefined, false);
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    const el = e.composedPath()[0];
+    if (!e.isTrusted || e.key !== 'Enter' || e.isComposing || !(el instanceof HTMLInputElement)) return;
+    if (isPw(el) || wasPw.has(el) || looksLikeUser(el)) onLoginGesture(el.form, false);
   }, true);
 
   // ---------- When to appear ----------
@@ -687,9 +780,9 @@
     uiLang = r.lang;
     ready = r.ready;
     if (!ready) return;
-    if (r.saveHost) return askToSave(r.saveHost);
     siteMuted = Boolean(r.muted);
-    asked = siteMuted || r.dismissed;
+    asked = siteMuted || r.dismissed || Boolean(r.saveHost);
+    if (r.saveHost) askToSave(r.saveHost);
     look();
     new MutationObserver(lookSoon).observe(document.documentElement, { childList: true, subtree: true });
     // Fields that appear through CSS alone do not trigger the observer

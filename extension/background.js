@@ -36,7 +36,7 @@ const chromeStore = {
     }
   },
   async getSession() {
-    const r = await chrome.storage.session.get(['activePairing', 'pendingFills', 'preparedSave', 'sent', 'dismissed', 'lastSessionCheck']);
+    const r = await chrome.storage.session.get(['activePairing', 'pendingFills', 'preparedSave', 'typedUser', 'sent', 'dismissed', 'lastSessionCheck']);
     return r || {};
   },
   async setSession(patch) {
@@ -78,6 +78,10 @@ async function setSiteMuted(rawOrigin, muted) {
 
 /** The server this build points to (src/server.json); the popup can set another one. */
 let defaultServer = null;
+
+/** Saves still being encrypted, by tab: the page after a login must not ask before they are ready. */
+const preparing = new Map();
+
 async function getDefaultServer() {
   if (defaultServer === null) {
     const res = await fetch(chrome.runtime.getURL('src/server.json')).catch(() => null);
@@ -125,6 +129,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (sess.preparedSave && now > sess.preparedSave.expiresAt) {
     await chromeStore.setSession({ preparedSave: null });
   }
+  if (sess.typedUser && now > sess.typedUser.expiresAt) await chromeStore.setSession({ typedUser: null });
   const pending = { ...(sess.pendingFills || {}) };
   let changed = false;
   for (const [reqId, meta] of Object.entries(pending)) {
@@ -284,6 +289,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const ready = await isReady();
       const origin = normalizeOrigin(sender.origin);
       const mutedSites = await getMutedSites();
+      await preparing.get(sender.tab.id)?.catch(() => {});
       const save = ready ? await (await getEngine()).pendingSave(sender.tab.id, sender.origin) : { host: null };
       return {
         ok: true,
@@ -352,14 +358,28 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     if (type === 'save:prepare') {
       if (!sender.tab || sender.frameId !== 0) return { ok: false, error: 'Forbidden' };
-      const engine = await getEngine();
-      return engine.prepareSave({
-        tabId: sender.tab.id,
+      const tabId = sender.tab.id;
+      const work = getEngine().then((engine) => engine.prepareSave({
+        tabId,
         senderOrigin: sender.origin,
         frameId: sender.frameId,
         username: msg.username,
         password: msg.password,
         title: msg.title,
+      }));
+      preparing.set(tabId, work);
+      try {
+        return await work;
+      } finally {
+        if (preparing.get(tabId) === work) preparing.delete(tabId);
+      }
+    }
+
+    if (type === 'save:username') {
+      if (!sender.tab || sender.frameId !== 0) return { ok: false, error: 'Forbidden' };
+      const engine = await getEngine();
+      return engine.rememberUsername({
+        tabId: sender.tab.id, senderOrigin: sender.origin, frameId: sender.frameId, username: msg.username,
       });
     }
 

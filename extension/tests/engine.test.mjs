@@ -278,5 +278,12 @@ test('pendingSave does not leak Site A save prompt onto Site B in the same tab',
     title: 'Bank',
   });
   assert.equal((await engine.pendingSave(5, 'https://bank.example')).host, 'bank.example');
+  assert.equal((await engine.pendingSave(5, 'https://www.bank.example')).host, 'bank.example');
+  // A login that ends on another site: asked there only right after the login
+  assert.equal((await engine.pendingSave(5, 'https://other.example')).host, 'bank.example');
+  const now = engine.now;
+  engine.now = () => now() + 31_000;
   assert.equal((await engine.pendingSave(5, 'https://other.example')).host, null);
+  assert.equal((await engine.pendingSave(5, 'https://bank.example')).host, 'bank.example');
+  engine.now = now;
 });

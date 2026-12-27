@@ -13,6 +13,7 @@ import androidx.fragment.app.FragmentActivity
 import com.cloudvault.app.crypto.HardwareKeystoreManager
 import com.cloudvault.app.crypto.PasskeyManager
 import com.cloudvault.app.data.LocalTrustStore
+import com.cloudvault.app.data.Updater
 import com.cloudvault.app.data.VaultService
 import com.cloudvault.app.ui.CloudVaultApp
 import com.cloudvault.app.ui.Words
@@ -63,6 +64,7 @@ class MainActivity : FragmentActivity() {
                 service = service,
                 keystore = keystore,
                 trustStore = trustStore,
+                updater = Updater.get(this),
                 unlockedVk = unlockedVkState.value,
                 onRequestBiometricUnlock = ::promptBiometricUnwrapVk,
                 onRequestOneShotVk = ::promptOneShotVk,

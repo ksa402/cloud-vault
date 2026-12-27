@@ -1,6 +1,7 @@
 package com.cloudvault.app.ui
 
 import com.cloudvault.app.crypto.PasskeyException
+import com.cloudvault.app.data.UpdateException
 
 /** Text in the chosen language: `t("عربي", "English")`. */
 class Words(private val lang: String) {
@@ -11,8 +12,14 @@ class Words(private val lang: String) {
     /** Turns a technical failure into what happened and what to do about it. */
     fun error(e: Throwable): String {
         if (e is StepStopped) return e.message.orEmpty()
+        if (e is UpdateException) return when (e.kind) {
+            UpdateException.Kind.OFFLINE -> this("ما قدرنا نوصل للتحديثات. تأكد من الإنترنت وأعد المحاولة.", "Updates could not be reached. Check the internet and try again.")
+            UpdateException.Kind.BAD_FILE -> this("ملف التحديث غير سليم، فما تم تثبيته.", "The update file is not valid, so it was not installed.")
+            UpdateException.Kind.OTHER_KEY -> this("ما يركب هذا التحديث على نسختك. لا تحذف التطبيق، خزنتك مرتبطة به.", "This update does not fit your copy of the app. Do not uninstall it: your vault depends on it.")
+            UpdateException.Kind.INSTALL_FAILED -> this("ما تم تثبيت التحديث. تأكد من مساحة الجوال وأعد المحاولة.", "The update was not installed. Check the phone's free space and try again.")
+        }
         if (e is PasskeyException) return when (e.kind) {
-            PasskeyException.Kind.DOMAIN_NOT_LINKED -> this("قوقل ما تعرّف على التطبيق. تأكد من نشر ملف الربط على Firebase Hosting.", "Google did not recognise the app. Check that the link file is on Firebase Hosting.")
+            PasskeyException.Kind.DOMAIN_NOT_LINKED -> this("قوقل ما تعرّف على التطبيق. أضف بصمة توقيع التطبيق في إعدادات السيرفر.", "Google did not recognise the app. Add the app's signing fingerprint to the server's settings.")
             PasskeyException.Kind.UNSUPPORTED -> this("هذا الجوال أو مدير كلمات المرور فيه لا يدعم الاسترجاع بحساب قوقل.", "This phone or its password manager does not support recovery with Google.")
             PasskeyException.Kind.NOT_SYNCED -> this("المفتاح محفوظ على هذا الجوال فقط. اختر «مدير كلمات مرور Google» عند الحفظ.", "The key was saved on this phone only. Choose Google Password Manager when saving.")
             PasskeyException.Kind.NOT_FOUND -> this("ما لقينا المفتاح على هذا الجوال. تأكد أنه داخل بنفس حساب قوقل، أو أكمل بالخيار الثاني.", "The key was not found on this phone. Check that it uses the same Google account, or continue with the other option.")
@@ -31,7 +38,6 @@ class Words(private val lang: String) {
             has("NoCredential") -> this("ما فيه حساب قوقل على هذا الجوال. أضفه من إعدادات الجوال.", "No Google account on this phone. Add one in the phone's settings.")
             has("another Google account") -> this("خزنة هذا الجوال تابعة لحساب قوقل آخر. ادخل به.", "This phone's vault belongs to another Google account. Use that one.")
             has("UNAVAILABLE", "offline", "UnknownHost", "network error", "NetworkException") -> this("ما فيه اتصال. تأكد من الإنترنت وأعد المحاولة.", "No connection. Check the internet and try again.")
-            has("PERMISSION_DENIED") -> this("السيرفر رفض العملية. تأكد أن قواعد Firestore الجديدة منشورة.", "The server refused. Check that the latest Firestore rules are deployed.")
             has("already has a vault") -> this("هذا الحساب عنده خزنة. أعد فتح التطبيق لاسترجاعها.", "This account already has a vault. Reopen the app to restore it.")
             has("No cloud vault found") -> this("ما فيه خزنة لهذا الحساب.", "This account has no vault.")
             has("does not open this account") -> this("الرمز صحيح الكتابة لكنه ليس لهذه الخزنة.", "That key is not for this vault.")

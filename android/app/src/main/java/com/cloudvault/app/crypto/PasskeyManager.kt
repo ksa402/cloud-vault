@@ -25,7 +25,7 @@ class UnlockedPasskey(val credentialId: String, val secret: ProtocolV2.RecoveryS
 
 class PasskeyException(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
     enum class Kind {
-        /** assetlinks.json is missing on the project's Firebase Hosting domain, or names another certificate. */
+        /** assetlinks.json is missing on the server's domain, or names another certificate. */
         DOMAIN_NOT_LINKED,
         /** The phone or the chosen password manager has no PRF support. */
         UNSUPPORTED,

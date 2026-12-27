@@ -12,6 +12,10 @@ import { createD1 } from '../../server/test/d1-shim.mjs';
 import { generateEcdsaKeyPair, generateEcdhKeyPair, exportSpki, toB64u, fromB64u, utf8, signEcdsaRaw, hmacSha256, sha256B64u } from '../src/crypto-core.js';
 import { callTranscript, deviceCertTranscript, deviceIdOf, fromJsonB64u, jsonB64u, openRequest, parseFillQr, parsePairQr, pairMacTranscript, sealResponse } from '../src/protocol-v2.js';
 
+// Two independent halves that can run side by side:  browser.e2e.mjs core  |  browser.e2e.mjs save
+const PART = process.argv[2] || 'all';
+const PORT = PART === 'save' ? 8444 : 8443;
+const SITE = `https://localhost:${PORT}`;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -36,14 +40,24 @@ const SERVER = `http://127.0.0.1:${api.address().port}`;
 const OPENSSL = ['openssl', 'C:/Program Files/Git/usr/bin/openssl.exe', 'C:/Program Files (x86)/Git/usr/bin/openssl.exe'].find((p) => p === 'openssl' ? false : fs.existsSync(p)) || 'openssl';
 execFileSync(OPENSSL, ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', path.join(tmp, 'k.pem'), '-out', path.join(tmp, 'c.pem'), '-days', '2', '-subj', '/CN=localhost'], { stdio: 'ignore' });
 const posts = [];
+// Like Google: no <form>, username first, a type=button "Next", then a two-step check, all in one page
+const SPA = `<body style="margin:40px"><div id=root></div><script>
+const css='display:block;width:300px;height:32px';
+function user(){root.innerHTML='<input id=u type=email name=identifier autocomplete=username style="'+css+'"><button id=n type=button style="margin-left:400px">Next</button>';n.onclick=pass}
+function pass(){root.innerHTML='<input id=p type=password name=Passwd style="'+css+'"><button id=n type=button style="margin-left:400px">Next</button>';
+ n.onclick=()=>{p.disabled=true;setTimeout(()=>{if(p.value==='wrong'){p.disabled=false;p.value='';return}
+  if(location.hash==='#away'){location.href='https://127.0.0.1:${PORT}/in';return}
+  root.innerHTML='<h1>Tap Yes on your phone</h1><input id=otp name=otp type=password><button id=v type=button>Verify</button>'},500)}}
+user()</script>`;
 const site = https.createServer({ key: fs.readFileSync(path.join(tmp, 'k.pem')), cert: fs.readFileSync(path.join(tmp, 'c.pem')) }, (q, r) => {
   let d = ''; q.on('data', (x) => (d += x)); q.on('end', () => {
     if (q.method === 'POST') posts.push(d);
     r.writeHead(200, { 'Content-Type': 'text/html' });
+    if (q.url.startsWith('/spa')) return r.end(SPA);
     r.end(q.url.startsWith('/in') ? '<body><h1>Welcome</h1>' : '<body style="margin:40px"><form action="/in" method="post"><input id=u type=email name=email style="display:block;width:300px;height:32px"><input id=p name=pw type=password style="display:block;width:300px;height:32px;margin-top:10px"><button id=b>Log in</button></form>');
   });
 });
-await new Promise((r) => site.listen(8443, '127.0.0.1', r));
+await new Promise((r) => site.listen(PORT, '127.0.0.1', r));
 
 // ---- phone (same behaviour as the Android app)
 const phone = { sign: await generateEcdsaKeyPair(false), ecdh: await generateEcdhKeyPair(false) };
@@ -118,7 +132,7 @@ try {
   ck('paired extension clears warning badge', (await ev(pop, `chrome.action.getBadgeText({})`)) === '');
   ck('device label is readable', /Edge|Chrome|Microsoft/.test(d.label), d.label);
 
-  let pg = await open('https://localhost:8443/');
+  let pg = await open(SITE + '/');
   const click = async (x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await pg.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
   const IW = await ev(pg, 'innerWidth');
   // Panel now anchors directly below #p (password field) at left = pBox.left, top = pBox.bottom + 6 (compact 236px panel)
@@ -129,20 +143,21 @@ try {
   // In RTL footer row: "Suggest password" is on right, "Disable here" is on left (~left + 36, top + 104)
   const MUTE = [pBox.left + 36, pBox.bottom + 6 + 104];
   ck('the page cannot reach the extension', !(await ev(pg, `typeof chrome!=='undefined'&&!!chrome.runtime?.sendMessage`)));
+  if (PART !== 'save') {
   await click(...YES); await sleep(2500);
   const pend = async () => Object.entries((await ev(pop, `chrome.storage.session.get('pendingFills').then(r=>r.pendingFills)`)) || {})[0];
   let p = await pend();
   ck('Yes creates a request (popup anchored near password field)', !!p);
   const qrFor = (pp) => `cvfill:2|${pp[0]}|${pp[1].hash}`;
   const seen = await scan(qrFor(p), [{ username: 'me@example.com', password: 'S3cret-Test!' }]);
-  ck('phone reads the exact site', seen.origin === 'https://localhost:8443');
+  ck('phone reads the exact site', seen.origin === SITE);
   const body = env.DB._raw.prepare('SELECT body FROM requests').get()?.body || '';
   ck('server never sees the site', !Buffer.from(body, 'base64url').toString().includes('localhost'));
   await sleep(3500);
   ck('filled and signed in', posts.at(-1) === 'email=me%40example.com&pw=S3cret-Test%21', posts.at(-1));
   ck('request removed from server', env.DB._raw.prepare('SELECT COUNT(*) n FROM requests').get().n === 0);
 
-  pg = await open('https://localhost:8443/');
+  pg = await open(SITE + '/');
   await click(...YES); await sleep(2500);
   p = await pend();
   await scan(qrFor(p), [{ username: 'first@example.com', password: 'P1' }, { username: 'second@example.com', password: 'P2' }]);
@@ -152,17 +167,17 @@ try {
   ck('several accounts: the chosen one signs in', posts.at(-1) === 'email=second%40example.com&pw=P2', posts.at(-1));
 
   // Per-site mute and 1-click re-enable from the extension popup
-  pg = await open('https://localhost:8443/');
+  pg = await open(SITE + '/');
   await click(...MUTE); await sleep(700);
   const mutedList = await ev(pop, `chrome.storage.local.get('mutedSites').then(r=>r.mutedSites||[])`);
-  ck('mute button persists site in mutedSites', mutedList.includes('https://localhost:8443'));
-  await ev(pop, `chrome.runtime.sendMessage({type:'app:unmuteSite',origin:'https://localhost:8443'})`);
+  ck('mute button persists site in mutedSites', mutedList.includes(SITE));
+  await ev(pop, `chrome.runtime.sendMessage({type:'app:unmuteSite',origin:'${SITE}'})`);
   await sleep(300);
   const afterUnmute = await ev(pop, `chrome.storage.local.get('mutedSites').then(r=>r.mutedSites||[])`);
-  ck('unmute removes site from mutedSites', !afterUnmute.includes('https://localhost:8443'));
+  ck('unmute removes site from mutedSites', !afterUnmute.includes(SITE));
 
   // save a login typed by hand
-  pg = await open('https://localhost:8443/');
+  pg = await open(SITE + '/');
   await click(...NO); await sleep(700); // "No"
   await ev(pg, `document.getElementById('u').value='new@example.com';document.getElementById('p').value='Typed-By-Hand-1'`);
   const b = JSON.parse(await ev(pg, `JSON.stringify(document.querySelector('#b').getBoundingClientRect())`));
@@ -178,6 +193,49 @@ try {
   ck('save reaches the phone after consent', got.password === 'Typed-By-Hand-1' && inner.kind === 'save');
   await sleep(2500);
 
+  }
+
+  if (PART !== 'core') {
+  // Google-like login: nothing is ever submitted
+  const at = async (sel) => { const r = JSON.parse(await ev(pg, `JSON.stringify(document.querySelector('${sel}').getBoundingClientRect())`)); await click(r.left + 10, r.top + 10); };
+  const key = async (k, code) => { for (const type of ['keyDown', 'keyUp']) await pg.send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code }); };
+  const type = (text) => pg.send('Input.insertText', { text });
+  const prepared = () => ev(pop, `chrome.storage.session.get('preparedSave').then(r=>r.preparedSave?.envelope.id||null)`);
+  // the window lives in a closed shadow root: its host element is the only trace on the page
+  const windowOpen = () => ev(pg, `[...document.documentElement.children].some(e=>e.localName.startsWith('x-'))`);
+  const spaLogin = async (hash, pass) => {
+    await pg.send('Page.navigate', { url: 'about:blank' });
+    await pg.send('Page.navigate', { url: SITE + '/spa' + hash }); await sleep(1300);
+    await at('#u'); await sleep(400); await type('spa@example.com'); await at('#n'); await sleep(500);
+    await at('#p'); await sleep(300); await key('Escape', 27); await type(pass);
+  };
+  await ev(pop, `chrome.storage.session.set({preparedSave:null,sent:{}})`);
+  await spaLogin('', 'wrong'); await at('#n'); await sleep(1800);
+  ck('wrong password: no question', !(await windowOpen()));
+  await at('#p'); await sleep(300); await key('Escape', 27); await type('Spa-Pass-1');
+  await at('#n'); await sleep(2200);
+  ck('no-form login: asks to save on the two-step page', await windowOpen());
+  const before = await prepared();
+  await ev(pg, `document.getElementById('otp').value='123456'`); await at('#v'); await sleep(700);
+  ck('a one-time code does not replace the password', before && (await prepared()) === before);
+  const st = await ev(pop, `chrome.storage.session.get(null).then(JSON.stringify)`);
+  ck('typed password is never stored readable', !st.includes('Spa-Pass-1'));
+  await click(IW - 20 - 11 - 52, 100); await sleep(2000);
+  const spaId = Object.keys((await ev(pop, `chrome.storage.session.get('sent').then(r=>r.sent)`)) || {})[0];
+  const spaBody = spaId && env.DB._raw.prepare('SELECT body FROM requests WHERE id = ?').get(spaId)?.body;
+  const spa = spaBody ? await scan(`cvfill:2|${spaId}|${await sha256B64u(utf8(fromJsonB64u(spaBody).p))}`, []) : {};
+  ck('two-step login saved with its username', spa.username === 'spa@example.com' && spa.password === 'Spa-Pass-1' && spa.origin === SITE, JSON.stringify({ u: spa.username, o: spa.origin }));
+  await sleep(1500);
+  await spaLogin('#away', 'Spa-Pass-2');
+  await key('Enter', 13);
+  ck('Enter prepares the save', await (async () => { for (let i = 0; i < 20; i++) { if (await prepared()) return true; await sleep(100); } return false; })());
+  await at('#n'); await sleep(2800);
+  ck('login that ends on another site still asks', (await ev(pg, 'location.hostname')) === '127.0.0.1' && (await windowOpen()));
+  await ev(pop, `chrome.storage.session.set({preparedSave:null,sent:{}})`);
+
+  }
+
+  if (PART !== 'save') {
   // CSV import page
   fs.writeFileSync(path.join(tmp, 't.csv'), 'name,url,username,password\n' + [...Array(300)].map((_, i) => `S${i},https://s${i}.example.com,u${i},Csv-${i}`).join('\n'));
   const imp = await open(`chrome-extension://${id}/import.html`);
@@ -192,8 +250,9 @@ try {
   ck('CSV: 300 accounts reach the phone', impGot.entries.length === 300);
   await sleep(3000);
   ck('CSV page says done', /تم حفظ/.test(await ev(imp, `document.getElementById('title').textContent`)));
+  }
   const left = await ev(pop, `Promise.all([chrome.storage.local.get(null),chrome.storage.session.get(null)]).then(JSON.stringify)`);
-  ck('no password left in extension storage', !/Csv-|S3cret|Typed-By|"P2"/.test(left));
+  ck('no password left in extension storage', !/Csv-|S3cret|Typed-By|"P2"|Spa-Pass/.test(left));
 
   // the phone removes this browser: opening the popup IMMEDIATELY detects revocation without needing to visit a login page!
   const { devices } = await pcall('GET', '/v1/devices');

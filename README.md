@@ -94,6 +94,11 @@ Download the pre-built production release directly from [GitHub Releases](https:
 - **Android:** Install `cloud-vault-android-v*.apk` on Android 12+ (fingerprint enabled) → enter your Worker URL + one-time `SETUP_TOKEN` → create your vault.
 - **Chrome / Edge Extension:** Unzip `cloud-vault-extension-v*.zip` → open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the unzipped folder → enter your Worker URL → click **Connect phone** and scan the QR code.
 
+### Updates
+The Android app checks this repository's latest release when it opens, shows a banner when there is a newer version, and installs it after you approve. It refuses files that are not signed with the same key as the installed app. The extension is loaded manually, so update it by replacing its folder and pressing **Reload**.
+
+For a release: raise `versionCode` and `versionName`, sign with the same key, tag it `vX.Y.Z`, and attach `cloud-vault-android-vX.Y.Z.apk`. The names must match or the app will not see it.
+
 ### Building Android from Source (Android 12+ / API 31+)
 Requires JDK 21 and Android SDK (API 35).
 ```bash

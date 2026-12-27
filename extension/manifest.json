@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "خزنتي",
   "short_name": "خزنتي",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "جوالك هو المفتاح: تعبئة كلمات المرور بعد موافقتك ببصمتك على الجوال.",
   "icons": {
     "16": "icons/16.png",

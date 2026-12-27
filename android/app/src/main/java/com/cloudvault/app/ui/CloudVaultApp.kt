@@ -1,6 +1,9 @@
 package com.cloudvault.app.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import com.cloudvault.app.BuildConfig
 import com.cloudvault.app.crypto.HardwareKeystoreManager
 import com.cloudvault.app.crypto.ProtocolV2
 import com.cloudvault.app.crypto.UnlockedPasskey
@@ -59,6 +63,7 @@ fun CloudVaultApp(
     service: VaultService,
     keystore: HardwareKeystoreManager,
     trustStore: LocalTrustStore,
+    updater: Updater,
     unlockedVk: ByteArray?,
     onRequestBiometricUnlock: (onSuccess: (ByteArray) -> Unit, onInvalidated: () -> Unit, onError: (String) -> Unit) -> Unit,
     onRequestOneShotVk: (subtitle: String, onSuccess: (ByteArray) -> Unit, onInvalidated: () -> Unit, onError: (String) -> Unit) -> Unit,
@@ -323,6 +328,27 @@ fun CloudVaultApp(
         }
     }
 
+    // ---- New versions of the app
+    var checkUpdates by remember { mutableStateOf(trustStore.checksForUpdates()) }
+    val installPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (updater.mayInstall()) updater.install()
+    }
+    fun update() {
+        if (updater.mayInstall()) return updater.install()
+        say(t("فعّل السماح لخزنتي، ثم ارجع.", "Allow it for Cloud Vault, then come back."))
+        installPermission.launch(updater.permissionScreen())
+    }
+    LifecycleStartEffect(checkUpdates) {
+        if (checkUpdates) scope.launch { updater.checkQuietly() }
+        onStopOrDispose { }
+    }
+    LaunchedEffect(updater.failure) {
+        updater.failure?.let {
+            say(t.error(it))
+            updater.clearFailure()
+        }
+    }
+
     // Coming back to the app starts with a new scan, not with the previous result
     LifecycleStartEffect(Unit) { onStopOrDispose { result = null } }
 
@@ -362,7 +388,9 @@ fun CloudVaultApp(
                     }
                 },
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                updater.available?.let { UpdateBanner(t, it.version, updater.step, updater.progress, ::update) }
+                Box(Modifier.weight(1f)) {
                     val vk = unlockedVk
                     val unlock = { onRequestBiometricUnlock({ }, onKeyInvalidated, ::say) }
                     when {
@@ -493,8 +521,23 @@ fun CloudVaultApp(
                                 tab = Tab.SCAN
                                 onLockVault()
                             },
+                            version = BuildConfig.VERSION_NAME,
+                            autoUpdate = checkUpdates,
+                            onAutoUpdate = {
+                                checkUpdates = it
+                                trustStore.setChecksForUpdates(it)
+                            },
+                            onCheckUpdate = {
+                                runOnce {
+                                    say(
+                                        if (updater.check()) t("فيه إصدار جديد. اضغط «تحديث» فوق.", "There is a new version. Tap Update above.")
+                                        else t("عندك آخر إصدار.", "You have the latest version."),
+                                    )
+                                }
+                            },
                         )
                     }
+                }
                 }
             }
 
@@ -530,6 +573,7 @@ fun CloudVaultApp(
                     permissionText = t("اسمح باستخدام الكاميرا لمسح الباركود.", "Allow the camera to scan the code."),
                     permissionLabel = t("السماح", "Allow"),
                     cancelLabel = t("إلغاء", "Cancel"),
+                    zoomLabel = t("تقريب الكاميرا", "Camera zoom"),
                     onResult = { text ->
                         scanMode = null
                         val fill = ProtocolV2.parseFillQr(text)

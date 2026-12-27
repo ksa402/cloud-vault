@@ -82,6 +82,9 @@ class LocalTrustStore(context: Context) {
     fun getLanguage(): String = prefs.getString("lang", "ar") ?: "ar"
     fun setLanguage(lang: String) = prefs.edit().putString("lang", lang).apply()
 
+    fun checksForUpdates(): Boolean = prefs.getBoolean("check_updates", true)
+    fun setChecksForUpdates(on: Boolean) = prefs.edit().putBoolean("check_updates", on).apply()
+
     fun isDarkTheme(): Boolean = prefs.getBoolean("dark_theme", true)
     fun setDarkTheme(dark: Boolean) = prefs.edit().putBoolean("dark_theme", dark).apply()
 }
